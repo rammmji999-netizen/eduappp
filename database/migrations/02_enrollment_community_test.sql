@@ -1,0 +1,204 @@
+-- ============================================================================
+-- MIGRATION 02: ENROLLMENTS, SHOP, COMMUNITY & TESTING MODULES
+-- Generated At: 2026-06-02T03:59:15Z
+-- ============================================================================
+
+-- Create Enrollments
+CREATE TABLE IF NOT EXISTS enrollments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id VARCHAR(255) NOT NULL,
+  course_id INT NOT NULL,
+  enrolled_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+  UNIQUE KEY unique_enrollment (user_id, course_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create Orders
+CREATE TABLE IF NOT EXISTS orders (
+  id VARCHAR(255) PRIMARY KEY,
+  user_id VARCHAR(255) NOT NULL,
+  total_amount DECIMAL(10, 2) NOT NULL,
+  status VARCHAR(50) DEFAULT 'PENDING',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create Payments
+CREATE TABLE IF NOT EXISTS payments (
+  id VARCHAR(255) PRIMARY KEY,
+  order_id VARCHAR(255) NOT NULL,
+  transaction_id VARCHAR(255) UNIQUE NOT NULL,
+  payment_method VARCHAR(100) NOT NULL,
+  amount DECIMAL(10, 2) NOT NULL,
+  status VARCHAR(50) NOT NULL DEFAULT 'INITIATED',
+  paid_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create Notifications
+CREATE TABLE IF NOT EXISTS notifications (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id VARCHAR(255),
+  type VARCHAR(50) NOT NULL DEFAULT 'All',
+  title VARCHAR(255) NOT NULL,
+  description TEXT NOT NULL,
+  time_label VARCHAR(100),
+  is_read BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create Community Posts
+CREATE TABLE IF NOT EXISTS posts (
+  id VARCHAR(255) PRIMARY KEY,
+  user_id VARCHAR(255) NOT NULL,
+  author_name VARCHAR(255) NOT NULL,
+  author_role VARCHAR(50) NOT NULL DEFAULT 'Student',
+  is_official BOOLEAN DEFAULT FALSE,
+  avatar_text VARCHAR(10) NOT NULL DEFAULT 'ST',
+  title VARCHAR(255),
+  content TEXT NOT NULL,
+  tag VARCHAR(100) NOT NULL DEFAULT 'GENERAL',
+  likes_count INT DEFAULT 0,
+  comments_count INT DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create Comments
+CREATE TABLE IF NOT EXISTS comments (
+  id VARCHAR(255) PRIMARY KEY,
+  post_id VARCHAR(255) NOT NULL,
+  user_id VARCHAR(255) NOT NULL,
+  author_name VARCHAR(255) NOT NULL,
+  content TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create Likes
+CREATE TABLE IF NOT EXISTS likes (
+  id VARCHAR(255) PRIMARY KEY,
+  post_id VARCHAR(255) NOT NULL,
+  user_id VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  UNIQUE KEY unique_post_user_like (post_id, user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create Tests Table
+CREATE TABLE IF NOT EXISTS tests (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  duration_minutes INT NOT NULL DEFAULT 60,
+  total_questions INT NOT NULL DEFAULT 100,
+  max_marks INT NOT NULL DEFAULT 100,
+  syllabus TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create Test Questions
+CREATE TABLE IF NOT EXISTS test_questions (
+  id VARCHAR(255) PRIMARY KEY,
+  test_id INT NOT NULL,
+  question_text TEXT NOT NULL,
+  option_a TEXT NOT NULL,
+  option_b TEXT NOT NULL,
+  option_c TEXT NOT NULL,
+  option_d TEXT NOT NULL,
+  correct_option CHAR(1) NOT NULL,
+  marks INT NOT NULL DEFAULT 1,
+  order_index INT NOT NULL DEFAULT 0,
+  FOREIGN KEY (test_id) REFERENCES tests(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create Test Attempts
+CREATE TABLE IF NOT EXISTS test_attempts (
+  id VARCHAR(255) PRIMARY KEY,
+  test_id INT NOT NULL,
+  user_id VARCHAR(255) NOT NULL,
+  answers_json LONGTEXT,
+  score DECIMAL(5, 2) DEFAULT 0.0,
+  started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  ended_at TIMESTAMP NULL DEFAULT NULL,
+  FOREIGN KEY (test_id) REFERENCES tests(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create Test Results
+CREATE TABLE IF NOT EXISTS test_results (
+  id VARCHAR(255) PRIMARY KEY,
+  test_id INT NOT NULL,
+  user_id VARCHAR(255) NOT NULL,
+  test_attempt_id VARCHAR(255),
+  score DECIMAL(5, 2) NOT NULL DEFAULT 0.0,
+  rank_position INT NOT NULL DEFAULT 1,
+  total_participants INT NOT NULL DEFAULT 1,
+  correct_count INT NOT NULL DEFAULT 0,
+  incorrect_count INT NOT NULL DEFAULT 0,
+  skipped_count INT NOT NULL DEFAULT 0,
+  percentile DECIMAL(5, 2) NOT NULL DEFAULT 100.0,
+  time_taken_secs INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (test_id) REFERENCES tests(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (test_attempt_id) REFERENCES test_attempts(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create Bookmarks
+CREATE TABLE IF NOT EXISTS bookmarks (
+  id VARCHAR(255) PRIMARY KEY,
+  user_id VARCHAR(255) NOT NULL,
+  item_type VARCHAR(50) NOT NULL,
+  item_id VARCHAR(255) NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  bookmarked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  UNIQUE KEY unique_user_bookmark (user_id, item_type, item_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create Downloads
+CREATE TABLE IF NOT EXISTS downloads (
+  id VARCHAR(255) PRIMARY KEY,
+  user_id VARCHAR(255) NOT NULL,
+  resource_id VARCHAR(255) NOT NULL,
+  resource_type VARCHAR(50) NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  file_url TEXT NOT NULL,
+  file_size VARCHAR(50) NOT NULL DEFAULT '0MB',
+  downloaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create Support Tickets
+CREATE TABLE IF NOT EXISTS support_tickets (
+  id VARCHAR(255) PRIMARY KEY,
+  user_id VARCHAR(255) NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  phone VARCHAR(20) NOT NULL,
+  category VARCHAR(100) NOT NULL DEFAULT 'General',
+  subject VARCHAR(255) NOT NULL,
+  message TEXT NOT NULL,
+  status VARCHAR(50) DEFAULT 'OPEN',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Create Settings
+CREATE TABLE IF NOT EXISTS settings (
+  id VARCHAR(255) PRIMARY KEY,
+  user_id VARCHAR(255) NOT NULL,
+  key_name VARCHAR(100) NOT NULL,
+  key_value TEXT,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  UNIQUE KEY unique_user_setting (user_id, key_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
